@@ -1,5 +1,5 @@
--- NKMPJ HUB V8.1.27.2 | ROYAL SPECTRUM | ARC SIGNATURE | ONE FILE
--- UI-only update: 192 x 142 Thai Quick HUD; 270-degree Arc Gauge; existing controls and status source retained.
+-- NKMPJ HUB V8.1.28.0 | ROYAL SPECTRUM | BALANCED INFO | ONE FILE
+-- UI-only update: 184 x 120 Balanced Info Quick HUD; 270-degree Arc Gauge; existing controls and status source retained.
 -- UI-only revision of V8.1.17.5; original core retained byte-for-byte.
 -- Quick Eco: FX OFF/SOFT; Ambient: FX NORMAL/ELITE. Full Console retains existing FX.
 -- Quick HUD: ring / clock / status / toggle / main menu / exit.
@@ -2446,7 +2446,7 @@ local haloGradient=make('UIGradient',logoStroke,{Color=ColorSequence.new({
  ColorSequenceKeypoint.new(.7,C.pearl),ColorSequenceKeypoint.new(1,C.gold)}),Rotation=0})
 local title=text(header,'NKMPJ HUB ✨',67,6,203,27,18,true,C.pearl)
 title.TextTruncate=Enum.TextTruncate.AtEnd
-local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.27.2',68,31,199,14,10,true,C.gold)
+local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.28.0',68,31,199,14,10,true,C.gold)
 local titleRail=frame(header,63,46,88,1,C.gold,0,1)
 titleRail.Visible=false -- subtitle spacing replaces the rail
 -- Controls share the same baseline, hit-box, radius and visual weight.
@@ -2709,11 +2709,11 @@ end
 local foot=frame(shell,14,385,W-28,1,C.edge,1,1)
 foot.Visible=false
 -- PRESTIGE SIGNATURE: compact two-row HUD, status below clock.
-local qw,qh=192,142
+local qw,qh=184,120
 local qScaleFactor=math.clamp(math.min((v.X-12)/qw,(v.Y-12)/qh),.78,1)
 local qFootW,qFootH=qw*qScaleFactor,qh*qScaleFactor
-local quick=frame(gui,math.max(3,v.X-qFootW-16),math.max(3,math.min(y+56,v.Y-qFootH-12)),qw,qh,Color3.fromRGB(255,255,255),14)
-quick:FindFirstChildOfClass('UICorner').CornerRadius=UDim.new(0,14)
+local quick=frame(gui,math.max(3,v.X-qFootW-16),math.max(3,math.min(y+56,v.Y-qFootH-12)),qw,qh,Color3.fromRGB(255,255,255),12)
+quick:FindFirstChildOfClass('UICorner').CornerRadius=UDim.new(0,12)
 local quickScale=make('UIScale',quick,{Scale=qScaleFactor})
 state.quickFx={};state.quickFx.neonStroke=edge(quick,Color3.fromRGB(166,138,88),.12,1)
 -- Keep motion on the outer border itself; no floating horizontal rail.
@@ -2730,22 +2730,23 @@ make('UIGradient',quick,{Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Co
 quick.Visible=false;quick.ClipsDescendants=false
 -- Dual Chamber: visual layers only; no additional update loop.
 do
- local deck=frame(quick,8,94,176,40,Color3.fromRGB(3,4,3),8)
+ local deck=frame(quick,6,86,172,30,Color3.fromRGB(3,4,3),7)
+ deck.Visible=false -- compact icon-only design
  deck.ZIndex=2;deck.Active=false
  edge(deck,Color3.fromRGB(48,41,26),.2,1)
- local divider=frame(quick,10,88,172,1,Color3.fromRGB(255,255,255),0)
+ local divider=frame(quick,9,82,166,1,Color3.fromRGB(255,255,255),0)
  divider.ZIndex=3;divider.Active=false
  make('UIGradient',divider,{Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(85,60,28)),ColorSequenceKeypoint.new(.5,Color3.fromRGB(238,197,124)),ColorSequenceKeypoint.new(1,Color3.fromRGB(85,60,28))}),Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.8),NumberSequenceKeypoint.new(.5,0),NumberSequenceKeypoint.new(1,.8)})})
- local jewel=frame(quick,94,87,4,4,Color3.fromRGB(231,190,116),0)
+ local jewel=frame(quick,90,81,4,4,Color3.fromRGB(231,190,116),0)
  jewel.Rotation=45;jewel.ZIndex=4;jewel.Active=false
- local split=frame(quick,91,20,1,48,Color3.fromRGB(159,120,61),0)
+ local split=frame(quick,79,20,1,40,Color3.fromRGB(159,120,61),0)
  split.ZIndex=2;split.Active=false
  make('UIGradient',split,{Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.5,.46),NumberSequenceKeypoint.new(1,1)})})
 end
-local qHeader=frame(quick,98,10,84,70,C.black,0,1)
+local qHeader=frame(quick,84,8,92,70,C.black,0,1)
 qHeader.ZIndex=2;qHeader.Active=true
  do
-  local caption=text(qHeader,'เวลาทำงาน',0,4,84,13,9,false,Color3.fromRGB(197,170,119),Enum.TextXAlignment.Center)
+  local caption=text(qHeader,'เวลาทำงาน',0,4,92,13,8,false,Color3.fromRGB(197,170,119),Enum.TextXAlignment.Center)
   caption.ZIndex=3;caption.Active=false
  end
 state.quickFx.hidden=frame(quick,0,0,1,1,C.black,0,1)
@@ -2778,16 +2779,16 @@ end
 state.quickFx.decorate=function(b,caption,style)
  b.ZIndex=5;b.TextTransparency=1;b.AutoButtonColor=false
  b:FindFirstChildOfClass('UICorner').CornerRadius=UDim.new(0,6)
- local shadow=frame(quick,b.Position.X.Offset,b.Position.Y.Offset+2,52,33,Color3.fromRGB(5,5,5),6)
+ local shadow=frame(quick,b.Position.X.Offset,b.Position.Y.Offset+2,52,24,Color3.fromRGB(5,5,5),6)
  shadow.ZIndex=3
  local stroke=edge(b,state.quickFx.buttonPalette[style][4],.12,1)
  stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
  b.BackgroundColor3=state.quickFx.buttonPalette[style][1]
  local gradient=make('UIGradient',b,{Color=state.quickFx.buttonColors(style),Rotation=110})
  local well=frame(b,15,1,22,16,Color3.fromRGB(0,0,0),4,.73)
- well.ZIndex=6;well.Active=false
+ well.ZIndex=6;well.Active=false;well.Visible=false
  local lbl=text(b,caption,2,18,48,14,10,true,Color3.fromRGB(255,255,255),Enum.TextXAlignment.Center)
- lbl.ZIndex=7;lbl.Active=false;lbl.TextTruncate=Enum.TextTruncate.None;lbl.TextScaled=true
+ lbl.Visible=false;lbl.ZIndex=7;lbl.Active=false;lbl.TextTruncate=Enum.TextTruncate.None;lbl.TextScaled=true
  make('UITextSizeConstraint',lbl,{MinTextSize=8,MaxTextSize=10})
  state.quickFx.buttonVisuals[b]={stroke=stroke,label=lbl,gradient=gradient}
  local scaler=make('UIScale',b,{Scale=1})
@@ -2797,18 +2798,18 @@ state.quickFx.decorate=function(b,caption,style)
  end)
  return stroke,lbl,gradient
 end
-local qFull=button(quick,'',70,97,52,33,Color3.fromRGB(255,255,255),C.gold,6)
+local qFull=button(quick,'',66,90,52,24,Color3.fromRGB(255,255,255),C.gold,6)
 state.quickFx.decorate(qFull,'เมนูหลัก','blue')
 for i=0,3 do
- local cell=frame(qFull,20+(i%2)*7,3+math.floor(i/2)*7,5,5,Color3.fromRGB(171,222,255),1)
+ local cell=frame(qFull,19+(i%2)*8,5+math.floor(i/2)*8,6,6,Color3.fromRGB(171,222,255),1)
  cell.ZIndex=7;cell.Active=false
 end
-state.quickFx.exit=button(quick,'',128,97,52,33,Color3.fromRGB(255,255,255),C.gold,6)
+state.quickFx.exit=button(quick,'',123,90,52,24,Color3.fromRGB(255,255,255),C.gold,6)
 state.quickFx.decorate(state.quickFx.exit,'ออก','ruby')
 do
  -- X built from native geometry: no unsupported font glyph.
  for _,angle in ipairs({45,-45}) do
-  local arm=frame(state.quickFx.exit,25,3,2,13,Color3.fromRGB(255,166,183),1)
+  local arm=frame(state.quickFx.exit,25,4,2,16,Color3.fromRGB(255,166,183),1)
   arm.Rotation=angle;arm.ZIndex=7;arm.Active=false
  end
 end
@@ -2847,33 +2848,32 @@ end
 -- Smooth progress ring: one antialiased sprite atlas instead of 24 blocks.
 -- ImageRectOffset changes only when the percentage crosses a 1% boundary.
 -- Fallback: subtle full circle + large numeric percentage if no custom asset.
-local qRingBg=frame(quick,9,8,76,76,Color3.fromRGB(6,6,6),38)
+local qRingBg=frame(quick,8,9,66,66,Color3.fromRGB(6,6,6),33)
 qRingBg.ZIndex=2
 perfectCircle(qRingBg)
 state.quickFx.ringStroke=edge(qRingBg,Color3.fromRGB(126,99,54),.30,1)
 local qRingArt=make('ImageLabel',qRingBg,{
- Name='RoyalArcGauge270',Position=UDim2.fromOffset(0,0),Size=UDim2.fromOffset(76,76),
+ Name='RoyalArcGauge270',Position=UDim2.fromOffset(0,0),Size=UDim2.fromOffset(66,66),
  BackgroundTransparency=1,Image=_G.NKMPJ_RING_ATLAS_URI or '',ImageColor3=Color3.fromRGB(255,255,255),ImageRectSize=Vector2.new(80,80),
  ImageRectOffset=Vector2.new(0,0),ImageTransparency=.02,ScaleType=Enum.ScaleType.Stretch,ZIndex=3})
 local qRingStep=-1
 state.quickFx.completionStroke=edge(qRingBg,Color3.fromRGB(255,222,155),1,1)
 state.quickFx.completionTween=TS:Create(state.quickFx.completionStroke,TweenInfo.new(.48,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,0,true),{Transparency=.08})
 local qRingIcon=text(state.quickFx.hidden,'',0,0,1,1,10,true,C.gold)
-local qPercent=text(qRingBg,'--%',14,28,48,20,11,true,Color3.fromRGB(255,255,255),Enum.TextXAlignment.Center)
+local qPercent=text(qRingBg,'--%',9,23,48,20,10,true,Color3.fromRGB(255,255,255),Enum.TextXAlignment.Center)
 qPercent.TextScaled=false;qPercent.TextWrapped=false;qPercent.ZIndex=4
 qPercent.TextTruncate=Enum.TextTruncate.None
-local qHint=text(qHeader,'',0,43,84,21,10,true,Color3.fromRGB(232,191,121),Enum.TextXAlignment.Center)
+local qHint=text(qHeader,'',0,43,92,21,10,true,Color3.fromRGB(232,191,121),Enum.TextXAlignment.Center)
 qHint.ZIndex=4;qHint.Visible=false;qHint.Active=false
-local qState=text(qHeader,'พร้อมเริ่ม',0,43,84,21,14,true,C.mint,Enum.TextXAlignment.Center)
+local qState=text(qHeader,'พร้อมเริ่ม',0,43,92,21,14,true,C.mint,Enum.TextXAlignment.Center)
  qState.ZIndex=4;qState.Active=false;qState.TextTruncate=Enum.TextTruncate.AtEnd
  qState.TextScaled=false;qState.TextSize=14;qState.TextWrapped=false
-state.qFarmTime=text(qHeader,'00:00:00',0,18,84,23,16,true,Color3.fromRGB(255,255,255),Enum.TextXAlignment.Center)
+state.qFarmTime=text(qHeader,'00:00:00',0,18,92,23,14,true,Color3.fromRGB(255,255,255),Enum.TextXAlignment.Center)
 state.qFarmTime.ZIndex=3
-state.qFarmTime.TextScaled=true;state.qFarmTime.TextWrapped=false;state.qFarmTime.Active=false
-make('UITextSizeConstraint',state.qFarmTime,{MinTextSize=12,MaxTextSize=16})
-local qToggle=button(quick,'▶',12,97,52,33,Color3.fromRGB(255,255,255),Color3.fromRGB(255,241,207),6)
+state.qFarmTime.TextScaled=false;state.qFarmTime.TextSize=14;state.qFarmTime.TextWrapped=false;state.qFarmTime.Active=false
+local qToggle=button(quick,'▶',9,90,52,24,Color3.fromRGB(255,255,255),Color3.fromRGB(255,241,207),6)
 state.quickFx.toggleStroke,state.quickFx.toggleLabel,state.quickFx.toggleGradient=state.quickFx.decorate(qToggle,'เริ่ม','green')
-state.quickFx.toggleGlyph=text(qToggle,'▶',0,1,52,16,14,true,Color3.fromRGB(157,246,198),Enum.TextXAlignment.Center)
+state.quickFx.toggleGlyph=text(qToggle,'▶',0,0,52,24,18,true,Color3.fromRGB(157,246,198),Enum.TextXAlignment.Center)
 state.quickFx.toggleGlyph.ZIndex=7;state.quickFx.toggleGlyph.Active=false
 -- Quick palette is independent of the full console's selectable theme.
 -- Reapply at UI transitions, not on a new polling or render loop.
@@ -2896,7 +2896,7 @@ state.quickFx.ticks={}
 if not _G.NKMPJ_RING_ATLAS_URI then
  for i=1,36 do
   local a=math.rad(135+(i-.5)*270/36)
-  local tick=frame(qRingBg,36.5+math.cos(a)*26.6,35.5+math.sin(a)*26.6,3,5,Color3.fromRGB(40,53,45),1)
+  local tick=frame(qRingBg,31.7+math.cos(a)*23.1,30.8+math.sin(a)*23.1,2.6,4.4,Color3.fromRGB(40,53,45),1)
   tick.Rotation=math.deg(a)+90;tick.ZIndex=3;tick.Active=false
   state.quickFx.ticks[i]=tick
  end
@@ -3274,7 +3274,7 @@ local function setMode(mode,skipIntro)
  if state.requestFullSnapshot then task.defer(state.requestFullSnapshot) end
  if state.requestLiveSnapshot then task.defer(state.requestLiveSnapshot) end
  end
--- V8.1.27.2 | Royal Morph: UI-only transition between Full and Quick.
+-- V8.1.28.0 | Royal Morph: UI-only transition between Full and Quick.
 -- A single reusable cover avoids cloning the console or changing its layout.
 -- No render-step connection, new loop, or modification of operational state.
 do
@@ -3291,7 +3291,7 @@ do
  sheen.Color=ColorSequence.new(Color3.fromRGB(34,27,17),Color3.fromRGB(5,6,6))
  local function rect(o)
   local k=o==shell and shellScale.Scale or quickScale.Scale
-  return o.Position,UDim2.fromOffset(o.Size.X.Offset*k,o.Size.Y.Offset*k),o==shell and 18*k or 14*k
+  return o.Position,UDim2.fromOffset(o.Size.X.Offset*k,o.Size.Y.Offset*k),o==shell and 18*k or 12*k
  end
  local function tween(o,goal,seconds,style)
   local t=TS:Create(o,TweenInfo.new(seconds,style or Enum.EasingStyle.Quad,Enum.EasingDirection.Out),goal)
@@ -3488,7 +3488,7 @@ local function paintLiveSize(p,cap,allowFullSnapshot)
  elseif state.mode=='quick' then
   if qPercent.Text~=percentText then
    qPercent.Text=percentText
-   qPercent.TextSize=#percentText>=6 and 9 or 11
+   qPercent.TextSize=#percentText>=6 and 8 or 10
   end
   if qHint.Visible then qHint.Visible=false end
   if not qState.Visible then qState.Visible=true end
@@ -3989,8 +3989,8 @@ local function installSmartCommandV75()
 -- Additive command deck. V7.4 farm, reset, map, logo, quick HUD and mini orb
 -- are preserved without changing their original engine functions.
 -- ============================================================================
-subtitle.Text='ENGINE ISOLATED  /  V8.1.27.2'
-lookStatus.Text='V8.1.27.2 • ARC SIGNATURE | LIVE SIZE'
+subtitle.Text='ENGINE ISOLATED  /  V8.1.28.0'
+lookStatus.Text='V8.1.28.0 • BALANCED INFO | LIVE SIZE'
 gui.Name='NKMPJ_HUB_V80'
 local HttpService=game:GetService('HttpService')
 -- Existing JSON format stays compatible with V7.5 backups.
@@ -4024,7 +4024,7 @@ commandDeck.Visible=false
 local deckTop=frame(commandDeck,0,0,364,28,Color3.fromRGB(34,31,24),9)
 local backButton=button(deckTop,'‹',4,3,29,22,C.raised,C.gold,7)
 backButton.TextSize=22
-local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.27.2',41,1,290,25,12,true,C.pearl)
+local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.28.0',41,1,290,25,12,true,C.pearl)
 local deckDot=frame(deckTop,343,11,7,7,C.mint,4)
 
 local deckNav=frame(commandDeck,0,32,364,29,Color3.fromRGB(21,22,18),9)
