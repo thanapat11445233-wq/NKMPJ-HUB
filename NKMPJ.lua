@@ -1,4 +1,4 @@
--- NKMPJ HUB V8.1.27.1 | ROYAL SPECTRUM | ARC SIGNATURE | ONE FILE
+-- NKMPJ HUB V8.1.27.2 | ROYAL SPECTRUM | ARC SIGNATURE | ONE FILE
 -- UI-only update: 192 x 142 Thai Quick HUD; 270-degree Arc Gauge; existing controls and status source retained.
 -- UI-only revision of V8.1.17.5; original core retained byte-for-byte.
 -- Quick Eco: FX OFF/SOFT; Ambient: FX NORMAL/ELITE. Full Console retains existing FX.
@@ -2446,7 +2446,7 @@ local haloGradient=make('UIGradient',logoStroke,{Color=ColorSequence.new({
  ColorSequenceKeypoint.new(.7,C.pearl),ColorSequenceKeypoint.new(1,C.gold)}),Rotation=0})
 local title=text(header,'NKMPJ HUB ✨',67,6,203,27,18,true,C.pearl)
 title.TextTruncate=Enum.TextTruncate.AtEnd
-local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.27.1',68,31,199,14,10,true,C.gold)
+local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.27.2',68,31,199,14,10,true,C.gold)
 local titleRail=frame(header,63,46,88,1,C.gold,0,1)
 titleRail.Visible=false -- subtitle spacing replaces the rail
 -- Controls share the same baseline, hit-box, radius and visual weight.
@@ -2864,9 +2864,9 @@ qPercent.TextScaled=false;qPercent.TextWrapped=false;qPercent.ZIndex=4
 qPercent.TextTruncate=Enum.TextTruncate.None
 local qHint=text(qHeader,'',0,43,84,21,10,true,Color3.fromRGB(232,191,121),Enum.TextXAlignment.Center)
 qHint.ZIndex=4;qHint.Visible=false;qHint.Active=false
-local qState=text(qHeader,'พร้อมเริ่ม',0,43,84,21,10,true,C.mint,Enum.TextXAlignment.Center)
+local qState=text(qHeader,'พร้อมเริ่ม',0,43,84,21,14,true,C.mint,Enum.TextXAlignment.Center)
  qState.ZIndex=4;qState.Active=false;qState.TextTruncate=Enum.TextTruncate.AtEnd
- qState.TextScaled=true;make('UITextSizeConstraint',qState,{MinTextSize=8,MaxTextSize=11})
+ qState.TextScaled=false;qState.TextSize=14;qState.TextWrapped=false
 state.qFarmTime=text(qHeader,'00:00:00',0,18,84,23,16,true,Color3.fromRGB(255,255,255),Enum.TextXAlignment.Center)
 state.qFarmTime.ZIndex=3
 state.qFarmTime.TextScaled=true;state.qFarmTime.TextWrapped=false;state.qFarmTime.Active=false
@@ -3274,7 +3274,7 @@ local function setMode(mode,skipIntro)
  if state.requestFullSnapshot then task.defer(state.requestFullSnapshot) end
  if state.requestLiveSnapshot then task.defer(state.requestLiveSnapshot) end
  end
--- V8.1.27.1 | Royal Morph: UI-only transition between Full and Quick.
+-- V8.1.27.2 | Royal Morph: UI-only transition between Full and Quick.
 -- A single reusable cover avoids cloning the console or changing its layout.
 -- No render-step connection, new loop, or modification of operational state.
 do
@@ -3989,8 +3989,8 @@ local function installSmartCommandV75()
 -- Additive command deck. V7.4 farm, reset, map, logo, quick HUD and mini orb
 -- are preserved without changing their original engine functions.
 -- ============================================================================
-subtitle.Text='ENGINE ISOLATED  /  V8.1.27.1'
-lookStatus.Text='V8.1.27.1 • ARC SIGNATURE | LIVE SIZE'
+subtitle.Text='ENGINE ISOLATED  /  V8.1.27.2'
+lookStatus.Text='V8.1.27.2 • ARC SIGNATURE | LIVE SIZE'
 gui.Name='NKMPJ_HUB_V80'
 local HttpService=game:GetService('HttpService')
 -- Existing JSON format stays compatible with V7.5 backups.
@@ -4024,7 +4024,7 @@ commandDeck.Visible=false
 local deckTop=frame(commandDeck,0,0,364,28,Color3.fromRGB(34,31,24),9)
 local backButton=button(deckTop,'‹',4,3,29,22,C.raised,C.gold,7)
 backButton.TextSize=22
-local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.27.1',41,1,290,25,12,true,C.pearl)
+local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.27.2',41,1,290,25,12,true,C.pearl)
 local deckDot=frame(deckTop,343,11,7,7,C.mint,4)
 
 local deckNav=frame(commandDeck,0,32,364,29,Color3.fromRGB(21,22,18),9)
