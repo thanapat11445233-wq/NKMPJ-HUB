@@ -1,4 +1,4 @@
--- NKMPJ HUB V8.1.28.0 | ROYAL SPECTRUM | BALANCED INFO | ONE FILE
+-- NKMPJ HUB V8.1.28.1 | ROYAL SPECTRUM | FREE DRAG + SMART FADE | ONE FILE
 -- UI-only update: 184 x 120 Balanced Info Quick HUD; 270-degree Arc Gauge; existing controls and status source retained.
 -- UI-only revision of V8.1.17.5; original core retained byte-for-byte.
 -- Quick Eco: FX OFF/SOFT; Ambient: FX NORMAL/ELITE. Full Console retains existing FX.
@@ -2446,7 +2446,7 @@ local haloGradient=make('UIGradient',logoStroke,{Color=ColorSequence.new({
  ColorSequenceKeypoint.new(.7,C.pearl),ColorSequenceKeypoint.new(1,C.gold)}),Rotation=0})
 local title=text(header,'NKMPJ HUB ✨',67,6,203,27,18,true,C.pearl)
 title.TextTruncate=Enum.TextTruncate.AtEnd
-local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.28.0',68,31,199,14,10,true,C.gold)
+local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.28.1',68,31,199,14,10,true,C.gold)
 local titleRail=frame(header,63,46,88,1,C.gold,0,1)
 titleRail.Visible=false -- subtitle spacing replaces the rail
 -- Controls share the same baseline, hit-box, radius and visual weight.
@@ -3258,10 +3258,89 @@ styleReset.Activated:Connect(function()
  theme();applyPersonalization();fxSelect()
  if state.ux then state.ux.scheduleSave() end
 end)
+-- Quick HUD idle transparency: preserve original alpha values and palette.
+-- One deferred idle check at a time; TweenService runs only on state changes.
+do
+ local idle={delay=5,last=os.clock(),pending=false,faded=false,dragging=false,focused=true,tracks={},items={}}
+ state.quickIdle=idle
+ local function remember(o,prop,amount,props)
+  local base=o[prop]
+  if base<1 then props[prop]={base=base,amount=amount} end
+ end
+ local function register(o)
+  local props={}
+  if o:IsA('GuiObject') then remember(o,'BackgroundTransparency',.76,props) end
+  if o:IsA('TextLabel') or o:IsA('TextButton') or o:IsA('TextBox') then
+   remember(o,'TextTransparency',.34,props)
+   remember(o,'TextStrokeTransparency',.34,props)
+  end
+  if o:IsA('ImageLabel') or o:IsA('ImageButton') then remember(o,'ImageTransparency',.56,props) end
+  if o:IsA('UIStroke') and o~=state.quickFx.completionStroke then remember(o,'Transparency',.60,props) end
+  if next(props) then idle.items[#idle.items+1]={object=o,props=props} end
+ end
+ register(quick)
+ for _,o in ipairs(quick:GetDescendants()) do register(o) end
+ function idle.cancel()
+  for _,tw in ipairs(idle.tracks) do pcall(function()tw:Cancel()end) end
+  idle.tracks={}
+ end
+ function idle.paint(faded,instant)
+  if idle.faded==faded and not instant then return end
+  idle.faded=faded;idle.cancel()
+  for _,item in ipairs(idle.items) do
+   local o=item.object
+   if o.Parent then
+    local goal={}
+    for prop,p in pairs(item.props) do goal[prop]=faded and (p.base+(1-p.base)*p.amount) or p.base end
+    if instant or state.fx==0 then for prop,value in pairs(goal) do o[prop]=value end
+    else
+     local tw=TS:Create(o,TweenInfo.new(faded and .38 or .16,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),goal)
+     idle.tracks[#idle.tracks+1]=tw;tw:Play()
+    end
+   end
+  end
+ end
+ local function check()
+  idle.pending=false
+  if not state.alive or state.mode~='quick' then return end
+  if idle.dragging then return end
+  local remaining=idle.delay-(os.clock()-idle.last)
+  if not idle.focused or remaining<=0 then idle.paint(true);return end
+  idle.pending=true;task.delay(remaining,check)
+ end
+ function idle.wake()
+  if not state.alive or state.mode~='quick' then return end
+  idle.last=os.clock()
+  if idle.faded then idle.paint(false) end
+  if not idle.pending and not idle.dragging then idle.pending=true;task.delay(idle.delay,check) end
+ end
+ function idle.mode(mode)
+  idle.dragging=false
+  idle.paint(false,true)
+  if mode=='quick' then idle.wake() end
+ end
+ table.insert(uiConnections,UIS.InputChanged:Connect(function(input)
+  if input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch then idle.wake() end
+ end))
+ table.insert(uiConnections,UIS.InputBegan:Connect(function(input)
+  if input.UserInputType==Enum.UserInputType.Touch then idle.wake() end
+ end))
+ for _,button in ipairs({qToggle,qFull,state.quickFx.exit}) do
+  table.insert(uiConnections,button.InputBegan:Connect(function(input)
+   if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then idle.wake() end
+  end))
+ end
+ table.insert(uiConnections,UIS.WindowFocusReleased:Connect(function()
+  idle.focused=false
+  if state.alive and state.mode=='quick' and not idle.dragging then idle.paint(true) end
+ end))
+ table.insert(uiConnections,UIS.WindowFocused:Connect(function()idle.focused=true;idle.wake()end))
+end
 local function setMode(mode,skipIntro)
  state.mode=mode
  shell.Visible=mode=='full'
  quick.Visible=mode=='quick'
+ if state.quickIdle then state.quickIdle.mode(mode) end
  if mode=='quick' then state.quickFx.paintSpectrum();state.quickFx.phase=nil end
  if mode~='quick' then state.quickFx.completionTween:Cancel();state.quickFx.completionStroke.Transparency=1 end
  mini.Visible=mode=='mini'
@@ -3274,7 +3353,7 @@ local function setMode(mode,skipIntro)
  if state.requestFullSnapshot then task.defer(state.requestFullSnapshot) end
  if state.requestLiveSnapshot then task.defer(state.requestLiveSnapshot) end
  end
--- V8.1.28.0 | Royal Morph: UI-only transition between Full and Quick.
+-- V8.1.28.1 | Royal Morph: UI-only transition between Full and Quick.
 -- A single reusable cover avoids cloning the console or changing its layout.
 -- No render-step connection, new loop, or modification of operational state.
 do
@@ -3391,16 +3470,21 @@ mini.Activated:Connect(function()
  setMode('full')
 end)
 local drag={on=false,who=nil,touch=nil,pos=nil,origin=nil}
+-- A single transparent hit surface prevents the labels/gauge from swallowing drag input.
+state.quickFx.dragHandle=make('Frame',quick,{Name='QuickDragSurface',Position=UDim2.fromOffset(0,0),
+ Size=UDim2.fromOffset(qw,86),BackgroundTransparency=1,BorderSizePixel=0,Active=true,ZIndex=20})
 local function dragHandle(handle,target)
  table.insert(uiConnections,handle.InputBegan:Connect(function(inp)
   if inp.UserInputType==Enum.UserInputType.MouseButton1 or inp.UserInputType==Enum.UserInputType.Touch then
+   if drag.on or not target.Visible or (state.royalMorph and state.royalMorph.busy) then return end
    drag.on=true;drag.who=target;drag.touch=inp.UserInputType==Enum.UserInputType.Touch and inp or nil
    drag.pos=inp.Position;drag.origin=target.Position
+   if target==quick and state.quickIdle then state.quickIdle.dragging=true;state.quickIdle.wake() end
   end
  end))
 end
 dragHandle(header,shell)
-dragHandle(qHeader,quick)
+dragHandle(state.quickFx.dragHandle,quick)
 dragHandle(mini,mini)
 table.insert(uiConnections,UIS.InputChanged:Connect(function(inp)
  if not drag.on or not drag.who then return end
@@ -3419,9 +3503,13 @@ table.insert(uiConnections,UIS.InputEnded:Connect(function(inp)
   (not drag.touch and inp.UserInputType==Enum.UserInputType.MouseButton1)) then
   local target=drag.who
   drag.on=false;drag.who=nil;drag.touch=nil
-  if target==quick or target==mini then
-   local ww=target==quick and qFootW or MINI
-   local hh=target==quick and qFootH or MINI
+  if target==quick then
+   -- No edge snapping: keep the user's exact chosen position within the viewport.
+   local xx,yy=clampPos(target.Position.X.Offset,target.Position.Y.Offset,qw*quickScale.Scale,qh*quickScale.Scale)
+   target.Position=UDim2.fromOffset(xx,yy)
+   if state.quickIdle then state.quickIdle.dragging=false;state.quickIdle.wake() end
+  elseif target==mini then
+   local ww,hh=MINI,MINI
    local view=viewport()
    local xx,yy=clampPos(target.Position.X.Offset,target.Position.Y.Offset,ww,hh)
    local right=math.max(3,view.X-ww-3)
@@ -3432,6 +3520,15 @@ table.insert(uiConnections,UIS.InputEnded:Connect(function(inp)
   end
   if state.ux then state.ux.scheduleSave() end
  end
+end))
+table.insert(uiConnections,UIS.WindowFocusReleased:Connect(function()
+ if not drag.on then return end
+ local target=drag.who
+ drag.on=false;drag.who=nil;drag.touch=nil
+ if target==quick and state.quickIdle then
+  state.quickIdle.dragging=false;state.quickIdle.paint(true)
+ end
+ if state.ux then state.ux.scheduleSave() end
 end))
 local lastProgress=-1
 local rateHeights={}
@@ -3742,6 +3839,7 @@ local function destroy()
  if state.ux then state.ux.toastRevision=state.ux.toastRevision+1 end
  if state.ux then _G.NKMPJ_V81_UI_STATE=state.ux.capture() end
  state.alive=false;stopFX()
+ if state.quickIdle then state.quickIdle.cancel() end
  if state.royalMorph then state.royalMorph.cancel() end
  if state.liveBridge then pcall(state.liveBridge.close) end
  titanSession.alive=false
@@ -3989,8 +4087,8 @@ local function installSmartCommandV75()
 -- Additive command deck. V7.4 farm, reset, map, logo, quick HUD and mini orb
 -- are preserved without changing their original engine functions.
 -- ============================================================================
-subtitle.Text='ENGINE ISOLATED  /  V8.1.28.0'
-lookStatus.Text='V8.1.28.0 • BALANCED INFO | LIVE SIZE'
+subtitle.Text='ENGINE ISOLATED  /  V8.1.28.1'
+lookStatus.Text='V8.1.28.1 • BALANCED INFO | LIVE SIZE'
 gui.Name='NKMPJ_HUB_V80'
 local HttpService=game:GetService('HttpService')
 -- Existing JSON format stays compatible with V7.5 backups.
@@ -4024,7 +4122,7 @@ commandDeck.Visible=false
 local deckTop=frame(commandDeck,0,0,364,28,Color3.fromRGB(34,31,24),9)
 local backButton=button(deckTop,'‹',4,3,29,22,C.raised,C.gold,7)
 backButton.TextSize=22
-local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.28.0',41,1,290,25,12,true,C.pearl)
+local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.28.1',41,1,290,25,12,true,C.pearl)
 local deckDot=frame(deckTop,343,11,7,7,C.mint,4)
 
 local deckNav=frame(commandDeck,0,32,364,29,Color3.fromRGB(21,22,18),9)
