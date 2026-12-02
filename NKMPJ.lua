@@ -1,4 +1,4 @@
--- NKMPJ HUB V8.1.28.1 | ROYAL SPECTRUM | FREE DRAG + SMART FADE | ONE FILE
+-- NKMPJ HUB V8.1.28.2 | ROYAL SPECTRUM | AUTO MAXSIZE SYNC | ONE FILE
 -- UI-only update: 184 x 120 Balanced Info Quick HUD; 270-degree Arc Gauge; existing controls and status source retained.
 -- UI-only revision of V8.1.17.5; original core retained byte-for-byte.
 -- Quick Eco: FX OFF/SOFT; Ambient: FX NORMAL/ELITE. Full Console retains existing FX.
@@ -127,17 +127,12 @@ if previous and previous.close then pcall(previous.close) end
 for _,n in ipairs({"ETW_AUTO_FIXED","ETW_FARM","ETW_HUB_TH"}) do
  local old=pg:FindFirstChild(n);if old then old:Destroy() end
 end
-local CAP_SAVE_FILE="ETW_HUB_capacity.txt"
-local storedCap=tonumber(_G.ETW_MANUAL_CAP)
-if (not storedCap or storedCap<1) and type(readfile)=="function" then
- local ok,saved=pcall(readfile,CAP_SAVE_FILE)
- if ok then storedCap=tonumber(saved) end
-end
-if not storedCap or storedCap<1 then storedCap=nil end
+-- AUTO is the default on every launch. A deliberate manual override is session-only.
+-- Do not restore a capacity saved before a character upgrade.
+local storedCap=nil
+_G.ETW_MANUAL_CAP=nil
 local function persistCapacity(n)
- if type(writefile)=="function" then
-  pcall(writefile,CAP_SAVE_FILE,n and tostring(n) or "AUTO")
- end
+ -- Compatibility hook for the existing capacity controls; no persistent manual value.
 end
 local st={alive=true,on=false,eat=true,reset=true,map=true,rate=5,stalls=0,
  manualCap=storedCap,actualRate=0,clickCount=0,resetPending=false,resetTries=0,
@@ -730,9 +725,15 @@ local function progress()
  return numeric(path("Sell","ProgressText"))
 end
 local function capacity()
- -- User override takes precedence, otherwise adapt automatically when game upgrades.
+ -- AUTO: resolve the current game label each time; never substitute a saved cap.
  if st.manualCap and st.manualCap>0 then return st.manualCap end
- return numeric(path("Shop","ShopFrames","Upgrades","UpgradeList","MaxSize","UpgradeFrame","Amount"))
+ local obj=path("Shop","ShopFrames","Upgrades","UpgradeList","MaxSize","UpgradeFrame","Amount")
+ if not obj or not (obj:IsA("TextLabel") or obj:IsA("TextButton")) then return nil end
+ local raw=obj.Text
+ if type(raw)~="string" or not raw:match("^%s*%d[%d,%s]*%s*$") then return nil end
+ local n=tonumber((raw:gsub("[,%s]","")))
+ if not n or n<1 or n>1e15 or n~=math.floor(n) then return nil end
+ return n
 end
 local function cubes()
  return numeric(path("Shop","CubeFrame","CounterFrame","Cubes"))
@@ -1136,15 +1137,17 @@ applyCap.Activated:Connect(function()
  st.manualCap=n
  _G.ETW_MANUAL_CAP=n
  persistCapacity(n)
+ flowInvalidate()
  capBox.Text=formatNum(n)
  refreshCapMode()
  st.noticeUntil=os.clock()+6
- setMessage("บันทึกขนาดเต็ม "..formatNum(n).." แล้ว")
+ setMessage("ใช้ขนาดเต็ม "..formatNum(n).." ในรอบนี้")
 end)
 autoCap.Activated:Connect(function()
  st.manualCap=nil
  _G.ETW_MANUAL_CAP=nil
  persistCapacity(nil)
+ flowInvalidate()
  capBox.Text=""
  refreshCapMode()
  st.noticeUntil=os.clock()+6
@@ -1892,7 +1895,12 @@ local function farm(generation)
       updateMetrics(p,cap,score,elapsed(now-cycleStart))
       nextUi=now+.3
      end
-     if p>=cap then st.resetPending=true end
+     if st.resetPending and st.resetCap and cap>st.resetCap and p>0 and p<cap then
+      st.resetPending=false;st.resetTries=0;st.resetCap=nil
+     end
+     if p>=cap and not st.resetPending then
+      st.resetPending=true;st.resetCap=cap
+     end
      if st.turboEnabled then
       if not st.eat and st.turboPhase~='WAIT' then
        turboSuspend('ปิดการกินอัตโนมัติ • พัก Turbo',10)
@@ -1905,7 +1913,7 @@ local function farm(generation)
       probeAt=now+st.stallProbeSeconds;probeP=p;probeScore=score;st.stalls=0
       if p==0 then
        if waitForZero(.65) then
-        st.resetPending=false;st.resetTries=0
+        st.resetPending=false;st.resetTries=0;st.resetCap=nil
         st.resetCount=st.resetCount+1
         if type(st.onBenchmarkBoundary)=='function' then pcall(st.onBenchmarkBoundary,'RESET',os.clock()) end
         flowInvalidate()
@@ -1923,7 +1931,7 @@ local function farm(generation)
        st.resetTries=st.resetTries+1
        local sold,reason=sellWhenFull()
        if sold then
-        st.resetPending=false;st.resetTries=0;st.stalls=0
+        st.resetPending=false;st.resetTries=0;st.resetCap=nil;st.stalls=0
         st.resetCount=st.resetCount+1
         if type(st.onBenchmarkBoundary)=='function' then pcall(st.onBenchmarkBoundary,'RESET',os.clock()) end
         flowInvalidate()
@@ -2130,16 +2138,18 @@ st.control={
   st.manualCap=n
   _G.ETW_MANUAL_CAP=n
   persistCapacity(n)
+  flowInvalidate()
   capBox.Text=formatNum(n)
   refreshCapMode()
   updateMetrics(progress(),capacity(),cubes())
-  setMessage("บันทึกขนาดสูงสุดแล้ว")
+  setMessage("กำหนดขนาดสูงสุดเฉพาะรอบนี้")
   return true
  end,
  autoCap=function()
   st.manualCap=nil
   _G.ETW_MANUAL_CAP=nil
   persistCapacity(nil)
+  flowInvalidate()
   capBox.Text=""
   refreshCapMode()
   updateMetrics(progress(),capacity(),cubes())
@@ -2446,7 +2456,7 @@ local haloGradient=make('UIGradient',logoStroke,{Color=ColorSequence.new({
  ColorSequenceKeypoint.new(.7,C.pearl),ColorSequenceKeypoint.new(1,C.gold)}),Rotation=0})
 local title=text(header,'NKMPJ HUB ✨',67,6,203,27,18,true,C.pearl)
 title.TextTruncate=Enum.TextTruncate.AtEnd
-local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.28.1',68,31,199,14,10,true,C.gold)
+local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.28.2',68,31,199,14,10,true,C.gold)
 local titleRail=frame(header,63,46,88,1,C.gold,0,1)
 titleRail.Visible=false -- subtitle spacing replaces the rail
 -- Controls share the same baseline, hit-box, radius and visual weight.
@@ -3353,7 +3363,7 @@ local function setMode(mode,skipIntro)
  if state.requestFullSnapshot then task.defer(state.requestFullSnapshot) end
  if state.requestLiveSnapshot then task.defer(state.requestLiveSnapshot) end
  end
--- V8.1.28.1 | Royal Morph: UI-only transition between Full and Quick.
+-- V8.1.28.2 | Royal Morph: UI-only transition between Full and Quick.
 -- A single reusable cover avoids cloning the console or changing its layout.
 -- No render-step connection, new loop, or modification of operational state.
 do
@@ -3562,7 +3572,12 @@ local function paintLiveSize(p,cap,allowFullSnapshot)
   end
  end
  if not cap or cap<=0 then
-  if state.mode=='quick' then
+  if state.mode=='full' then
+   capHint.Text='เป้าหมาย  —'
+   percent.Text='--%'
+   progressFill.Size=UDim2.fromOffset(1,6)
+   lastProgress=-1
+  elseif state.mode=='quick' then
    if qPercent.Text~='--%' then qPercent.Text='--%' end
    if qHint.Text~='รอค่าความจุ' then qHint.Text='รอค่าความจุ' end
    if not qHint.Visible then qHint.Visible=true end
@@ -3597,7 +3612,6 @@ state.requestLiveSnapshot=function()
  local p=core.control.getSize()
  if type(p)~='number' then p=core.lastLiveSize end
  local cap=core.control.getCapacity()
- if type(cap)~='number' or cap<=0 then cap=core.lastLiveCap end
  paintLiveSize(p,cap,true)
 end
 -- Single status source shared by Full Console and Quick HUD.
@@ -3718,7 +3732,7 @@ local function refresh()
   return
  end
  local p=tonumber(core.control.getSize()) or 0
- local cap=math.max(1,tonumber(core.control.getCapacity()) or 1)
+ local cap=core.control.getCapacity()
  paintLiveSize(p,cap,true)
  local active=(core.activeTotal or 0)+(core.on and core.activeStart and os.clock()-core.activeStart or 0)
  state.paintOperationalStatus()
@@ -3942,14 +3956,7 @@ function state.liveBridge.publish()
  if not obj or not obj.Parent then return end
  local ok,sz=pcall(function()return tonumber(((obj.Text or ''):gsub(',','')))end)
  if not ok or type(sz)~='number' or sz<0 then return end
- local cap=tonumber(core.manualCap)
- if not cap and b.capObject and b.capObject.Parent then
-  local good,c=pcall(function()return tonumber(((b.capObject.Text or ''):gsub(',','')))end)
-  if good and type(c)=='number' and c>0 then cap=c end
- end
- if type(cap)~='number' or cap<=0 then
-  cap=tonumber(core.lastLiveCap) or tonumber(core.control.getCapacity())
- end
+ local cap=core.control.getCapacity()
  if sz==core.lastLiveSize and cap==core.lastLiveCap then return end
  core.lastLiveSize=sz;core.lastLiveCap=cap;core.lastLiveSizeAt=os.clock()
  core.liveEventUpdates=core.liveEventUpdates+1
@@ -4037,12 +4044,6 @@ task.spawn(function()
       sz=tonumber(((b.sizeObject.Text or ''):gsub('[,%s]','')))
      end
      local cap=core.control.getCapacity()
-     if (type(cap)~='number' or cap<=0) and b.capObject and b.capObject.Parent then
-      cap=tonumber(((b.capObject.Text or ''):gsub('[,%s]','')))
-     end
-     if type(cap)~='number' or cap<=0 then
-      cap=core.lastLiveCap or core.lastDisplayCapacity
-     end
      if type(sz)=='number' and sz>=0 then
       if sz~=lastSize or cap~=lastCap then
        lastSize=sz;lastCap=cap
@@ -4087,8 +4088,8 @@ local function installSmartCommandV75()
 -- Additive command deck. V7.4 farm, reset, map, logo, quick HUD and mini orb
 -- are preserved without changing their original engine functions.
 -- ============================================================================
-subtitle.Text='ENGINE ISOLATED  /  V8.1.28.1'
-lookStatus.Text='V8.1.28.1 • BALANCED INFO | LIVE SIZE'
+subtitle.Text='ENGINE ISOLATED  /  V8.1.28.2'
+lookStatus.Text='V8.1.28.2 • AUTO MAXSIZE SYNC'
 gui.Name='NKMPJ_HUB_V80'
 local HttpService=game:GetService('HttpService')
 -- Existing JSON format stays compatible with V7.5 backups.
@@ -4122,7 +4123,7 @@ commandDeck.Visible=false
 local deckTop=frame(commandDeck,0,0,364,28,Color3.fromRGB(34,31,24),9)
 local backButton=button(deckTop,'‹',4,3,29,22,C.raised,C.gold,7)
 backButton.TextSize=22
-local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.28.1',41,1,290,25,12,true,C.pearl)
+local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.28.2',41,1,290,25,12,true,C.pearl)
 local deckDot=frame(deckTop,343,11,7,7,C.mint,4)
 
 local deckNav=frame(commandDeck,0,32,364,29,Color3.fromRGB(21,22,18),9)
@@ -4315,7 +4316,7 @@ local function snapshot()
   format='NKMPJ_V75_SETTINGS',version=1,
   eat=core.eat,reset=core.reset,map=core.map,manualEnabled=core.manualEnabled,
   turboEnabled=core.turboEnabled,
-  rateIndex=core.rate,manualCap=core.manualCap or false,
+  rateIndex=core.rate,manualCap=false,
   stallProbeSeconds=core.stallProbeSeconds,
   stallGraceSeconds=core.stallGraceSeconds,
   mapAttemptCooldown=core.mapAttemptCooldown,
@@ -4342,12 +4343,8 @@ local function applySettings(data)
   if type(data[key])=='boolean' then core[key]=data[key] end
  end
  if type(data.manualEnabled)=='boolean' then core.control.setManualEnabled(data.manualEnabled) end
- if data.manualCap==false then
-  core.control.autoCap()
- elseif type(data.manualCap)=='number' and data.manualCap>=1 and data.manualCap<=1e15 and
-  data.manualCap==math.floor(data.manualCap) then
-  core.control.setCap(data.manualCap)
- end
+ -- A settings backup may predate a capacity upgrade. Always restore AUTO.
+ core.control.autoCap()
  core.control.setRateIndex(numeric(data.rateIndex,1,7,core.rate))
  -- Legacy backups without turboEnabled restore to fixed/manual speed.
  if type(data.turboEnabled)=='boolean' then core.control.setTurboEnabled(data.turboEnabled) end
