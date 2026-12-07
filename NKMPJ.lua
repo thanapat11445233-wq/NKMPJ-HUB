@@ -1,4 +1,4 @@
--- NKMPJ HUB V8.1.28.2 | ROYAL SPECTRUM | AUTO MAXSIZE SYNC | ONE FILE
+-- NKMPJ HUB V8.1.29.0 | ROYAL SPECTRUM | PERFORMANCE BENCHMARK PRO | ONE FILE
 -- UI-only update: 184 x 120 Balanced Info Quick HUD; 270-degree Arc Gauge; existing controls and status source retained.
 -- UI-only revision of V8.1.17.5; original core retained byte-for-byte.
 -- Quick Eco: FX OFF/SOFT; Ambient: FX NORMAL/ELITE. Full Console retains existing FX.
@@ -2456,7 +2456,7 @@ local haloGradient=make('UIGradient',logoStroke,{Color=ColorSequence.new({
  ColorSequenceKeypoint.new(.7,C.pearl),ColorSequenceKeypoint.new(1,C.gold)}),Rotation=0})
 local title=text(header,'NKMPJ HUB ✨',67,6,203,27,18,true,C.pearl)
 title.TextTruncate=Enum.TextTruncate.AtEnd
-local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.28.2',68,31,199,14,10,true,C.gold)
+local subtitle=text(header,'ENGINE ISOLATED  /  V8.1.29.0',68,31,199,14,10,true,C.gold)
 local titleRail=frame(header,63,46,88,1,C.gold,0,1)
 titleRail.Visible=false -- subtitle spacing replaces the rail
 -- Controls share the same baseline, hit-box, radius and visual weight.
@@ -2648,7 +2648,7 @@ local flowStatus=text(frame(stats,2,254,358,143,C.raised,12),'FLOW • 120 พ�
 -- Informational card uses background grouping without an extra frame outline
 flowStatus.TextWrapped=true;flowStatus.TextYAlignment=Enum.TextYAlignment.Top
 settings.CanvasSize=UDim2.fromOffset(364,794)
-stats.CanvasSize=UDim2.fromOffset(364,1130)
+stats.CanvasSize=UDim2.fromOffset(364,1260)
 -- LOOK / theme and motion controls, plus a live informational status.
 local look=pages[4]
 text(look,'🎨  เลือกธีมที่ใช่',5,0,340,20,12,true,C.gold)
@@ -3363,7 +3363,7 @@ local function setMode(mode,skipIntro)
  if state.requestFullSnapshot then task.defer(state.requestFullSnapshot) end
  if state.requestLiveSnapshot then task.defer(state.requestLiveSnapshot) end
  end
--- V8.1.28.2 | Royal Morph: UI-only transition between Full and Quick.
+-- V8.1.29.0 | Royal Morph: UI-only transition between Full and Quick.
 -- A single reusable cover avoids cloning the console or changing its layout.
 -- No render-step connection, new loop, or modification of operational state.
 do
@@ -3856,6 +3856,9 @@ local function destroy()
  if state.quickIdle then state.quickIdle.cancel() end
  if state.royalMorph then state.royalMorph.cancel() end
  if state.liveBridge then pcall(state.liveBridge.close) end
+ if state.benchmark and state.benchmark.stopFrameMonitor then
+  pcall(state.benchmark.stopFrameMonitor)
+ end
  titanSession.alive=false
  if _G[SESSION_KEY]==titanSession then _G[SESSION_KEY]=nil end
  fullTitleTween:Cancel();quickTitleTween:Cancel()
@@ -4088,8 +4091,8 @@ local function installSmartCommandV75()
 -- Additive command deck. V7.4 farm, reset, map, logo, quick HUD and mini orb
 -- are preserved without changing their original engine functions.
 -- ============================================================================
-subtitle.Text='ENGINE ISOLATED  /  V8.1.28.2'
-lookStatus.Text='V8.1.28.2 • AUTO MAXSIZE SYNC'
+subtitle.Text='ENGINE ISOLATED  /  V8.1.29.0'
+lookStatus.Text='V8.1.29.0 • BENCHMARK PRO | AUTO MAXSIZE'
 gui.Name='NKMPJ_HUB_V80'
 local HttpService=game:GetService('HttpService')
 -- Existing JSON format stays compatible with V7.5 backups.
@@ -4123,7 +4126,7 @@ commandDeck.Visible=false
 local deckTop=frame(commandDeck,0,0,364,28,Color3.fromRGB(34,31,24),9)
 local backButton=button(deckTop,'‹',4,3,29,22,C.raised,C.gold,7)
 backButton.TextSize=22
-local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.28.2',41,1,290,25,12,true,C.pearl)
+local deckTitle=text(deckTop,'🧠 ศูนย์ควบคุมขั้นสูง  /  V8.1.29.0',41,1,290,25,12,true,C.pearl)
 local deckDot=frame(deckTop,343,11,7,7,C.mint,4)
 
 local deckNav=frame(commandDeck,0,32,364,29,Color3.fromRGB(21,22,18),9)
@@ -4787,7 +4790,7 @@ end
 installSignatureUltraV76()
 -- ============================================================================
 -- V8.1.17.5 | SMART FARM BENCHMARK (OBSERVATION ONLY)
--- One optional capture inside STATS; no independent high-frequency polling loop.
+-- Optional capture inside STATS; read-only render timing observer only during capture.
 -- Engine provides read-only observations from its existing 2-second CPS tick.
 -- Benchmark starts only on a user's click and never changes Farm/Reset/Map.
 -- ============================================================================
@@ -4796,10 +4799,10 @@ installSignatureUltraV76()
 task.defer(function()
  local ok,err=pcall(function()
 
- local panel=frame(stats,3,476,355,613,Color3.fromRGB(32,34,30),14)
+ local panel=frame(stats,3,476,355,729,Color3.fromRGB(32,34,30),14)
  grad(panel,Color3.fromRGB(39,47,48),Color3.fromRGB(27,28,25),95)
  edge(panel,C.cyan,.74,1)
- local title=text(panel,'⏱ SMART FARM BENCHMARK',12,12,332,21,14,true,C.gold)
+ local title=text(panel,'⏱ PERFORMANCE BENCHMARK PRO',12,12,332,21,14,true,C.gold)
  local tip=text(panel,'วัดจากค่าที่เกมรายงาน • ไม่แก้ความเร็วฟาร์ม',12,37,330,17,10,false,C.muted)
  text(panel,'ระยะเวลา',12,64,95,17,11,true,C.pearl)
  local durationButtons={}
@@ -4825,24 +4828,28 @@ task.defer(function()
  valueLabels.gpm=smallMetric(182,188,'⚡ ขนาดเพิ่ม / นาที')
  valueLabels.cps=smallMetric(13,246,'🎯 CPS เฉลี่ยที่สังเกต')
  valueLabels.rounds=smallMetric(182,246,'🔄 Reset / Map')
+ valueLabels.fps=smallMetric(13,304,'FPS เฉลี่ย')
+ valueLabels.frame=smallMetric(182,304,'Frame Time เฉลี่ย')
+ valueLabels.p95=smallMetric(13,362,'Frame Time P95')
+ valueLabels.slow=smallMetric(182,362,'เฟรมช้า > 33.3 ms')
 
- text(panel,'📊 ความเร็วเฉลี่ย 8 รอบล่าสุด (ขนาด/นาที)',13,306,323,18,10,true,C.gold)
- local chart=frame(panel,13,328,329,42,Color3.fromRGB(22,28,31),8)
+ text(panel,'📊 ความเร็วเฉลี่ย 8 รอบล่าสุด (ขนาด/นาที)',13,422,323,18,10,true,C.gold)
+ local chart=frame(panel,13,444,329,42,Color3.fromRGB(22,28,31),8)
  local bars={}
  for i=1,8 do
   local x=16+(i-1)*39
   bars[i]=frame(chart,x,37,24,2,i%2==0 and C.cyan or C.gold,4,.15)
  end
- local beginButton=button(panel,'▶ เริ่มบันทึก',13,384,200,35,C.gold,C.ink,10)
- local stopButton=button(panel,'■ สรุปก่อนเวลา',223,384,119,35,C.raised,C.pearl,10)
+ local beginButton=button(panel,'▶ เริ่มบันทึก',13,500,200,35,C.gold,C.ink,10)
+ local stopButton=button(panel,'■ สรุปก่อนเวลา',223,500,119,35,C.raised,C.pearl,10)
  beginButton.TextSize=12;stopButton.TextSize=10
- local copyButton=button(panel,'📋 คัดลอกรายงาน',13,426,158,32,C.raised,C.cyan,10)
- local saveButton=button(panel,'💾 บันทึก TXT',181,426,161,32,C.raised,C.gold,10)
+ local copyButton=button(panel,'📋 คัดลอกรายงาน',13,542,158,32,C.raised,C.cyan,10)
+ local saveButton=button(panel,'💾 บันทึก TXT',181,542,161,32,C.raised,C.gold,10)
  copyButton.TextSize=11;saveButton.TextSize=11
  for _,b in ipairs({beginButton,stopButton,copyButton,saveButton}) do jewelButton(b,C.edge) end
- text(panel,'รายงานผล (เลือกข้อความเพื่อคัดลอกเองได้)',13,467,326,17,10,false,C.muted)
+ text(panel,'รายงานผล (เลือกข้อความเพื่อคัดลอกเองได้)',13,583,326,17,10,false,C.muted)
  local preview=make('TextBox',panel,{
-  Position=UDim2.fromOffset(13,489),Size=UDim2.fromOffset(329,94),
+  Position=UDim2.fromOffset(13,605),Size=UDim2.fromOffset(329,94),
   BackgroundColor3=Color3.fromRGB(17,23,26),BorderSizePixel=0,
   Text='กดเริ่มทดสอบเพื่อเก็บข้อมูล แล้วดูรายงานที่นี่',
   TextColor3=C.pearl,PlaceholderColor3=C.muted,Font=Enum.Font.Code,
@@ -4851,7 +4858,7 @@ task.defer(function()
   TextEditable=true,ClipsDescendants=true
  })
  make('UICorner',preview,{CornerRadius=UDim.new(0,9)})
- local helper=text(panel,'ไม่มีการส่งข้อมูลออกอัตโนมัติ • ครบเวลา ฟาร์มยังทำงานต่อ',13,588,329,16,9,false,C.muted)
+ local helper=text(panel,'ไม่มีการส่งข้อมูลออกอัตโนมัติ • ครบเวลา ฟาร์มยังทำงานต่อ',13,704,329,16,9,false,C.muted)
 
  local b={active=false,finished=false,selected=30,runId=0,report='',notice='',
   gain=0,cubes=0,clicks=0,resetEvents=0,mapEvents=0,
@@ -4862,6 +4869,47 @@ task.defer(function()
   lastRawCubes=0,lastRawClicks=0,baselineActive=0,lastRateAt=0,
   endAt=0,endedReason='',startDate='',lastPaintKey=''}
  state.benchmark=b
+ -- Passive timing only: no input, game-state or farm commands.
+ local function newFrameStats()
+  return {count=0,seconds=0,slow=0,maxMs=0,bins={},available=false}
+ end
+ local function addFrame(f,dt)
+  if type(dt)~='number' or dt<=0 or dt~=dt or dt==math.huge then return end
+  local ms=dt*1000
+  f.count=f.count+1;f.seconds=f.seconds+dt
+  if ms>1000/30 then f.slow=f.slow+1 end
+  if ms>f.maxMs then f.maxMs=ms end
+  local bin=math.min(251,math.max(1,math.ceil(ms)))
+  f.bins[bin]=(f.bins[bin] or 0)+1
+ end
+ local function frameSummary(f)
+  if not f or f.count==0 or f.seconds<=0 then return nil end
+  local target=math.ceil(f.count*.95)
+  local total=0;local p95=251
+  for i=1,251 do
+   total=total+(f.bins[i] or 0)
+   if total>=target then p95=i;break end
+  end
+  return {fps=f.count/f.seconds,ms=f.seconds*1000/f.count,
+   p95=p95,slow=f.slow*100/f.count,maxMs=f.maxMs,count=f.count}
+ end
+ b.frameStats=newFrameStats()
+ local frameConnection
+ local function stopFrameMonitor()
+  if frameConnection then pcall(function()frameConnection:Disconnect()end);frameConnection=nil end
+ end
+ b.stopFrameMonitor=stopFrameMonitor
+ local function startFrameMonitor()
+  stopFrameMonitor()
+  local f=newFrameStats();b.frameStats=f
+  local ok,conn=pcall(function()
+   return game:GetService('RunService').RenderStepped:Connect(function(dt)
+    if not state.alive or not b.active then return end
+    addFrame(f,dt)
+   end)
+  end)
+  if ok and conn then frameConnection=conn;f.available=true end
+ end
  local function nonnegative(n)
   n=tonumber(n)
   if not n or n~=n or n==math.huge or n==-math.huge then return 0 end
@@ -4958,6 +5006,11 @@ task.defer(function()
   valueLabels.gpm.Text=short(perWall)..'/นาที'
   valueLabels.cps.Text=b.tickCount>0 and string.format('%.1f',avgCps) or '—'
   valueLabels.rounds.Text=tostring(b.resetEvents)..' / '..tostring(b.mapEvents)
+  local timing=frameSummary(b.frameStats)
+  valueLabels.fps.Text=timing and string.format('%.1f FPS',timing.fps) or '—'
+  valueLabels.frame.Text=timing and string.format('%.1f ms',timing.ms) or '—'
+  valueLabels.p95.Text=timing and (timing.p95==251 and '>250 ms' or ('≤'..timing.p95..' ms')) or '—'
+  valueLabels.slow.Text=timing and string.format('%.1f%%',timing.slow) or '—'
   barInfo.Text='ฟาร์มเปิด '..clock(activeSec)..' • เก็บ '..tostring(b.tickCount)..' จุด'
   -- Graph paints only while STATS is visible; last 8 completed boundaries.
   local maxGpm=1
@@ -5000,7 +5053,7 @@ task.defer(function()
   local observedAvg=b.rateSeconds>0 and b.rateIntegral/b.rateSeconds or 0
   local paused=math.max(0,elapsed-active)
   local out={
-   'NKMPJ HUB V8.1.17.5 | SMART FARM BENCHMARK',
+   'NKMPJ HUB V8.1.29.0 | PERFORMANCE BENCHMARK PRO',
    '==========================================',
    'ทดสอบเริ่ม: '..b.startDate,
    'สถานะ: '..reason,
@@ -5026,6 +5079,21 @@ task.defer(function()
    'รอบเร็วที่สุด (ขนาด/นาที): '..(b.bestRound and fmt(b.bestRound.gpm) or 'ยังไม่มี'),
    ''
   }
+  local timing=frameSummary(b.frameStats)
+  out[#out+1]='RENDER PERFORMANCE (client render callbacks)'
+  if timing then
+   out[#out+1]=string.format('Average FPS: %.2f',timing.fps)
+   out[#out+1]=string.format('Mean frame time: %.2f ms',timing.ms)
+   out[#out+1]='P95 frame time (1 ms buckets): '..(timing.p95==251 and '>250 ms' or ('<='..timing.p95..' ms'))
+   out[#out+1]=string.format('Frames > 33.33 ms: %.2f%%',timing.slow)
+   out[#out+1]=string.format('Longest observed frame: %.2f ms',timing.maxMs)
+   out[#out+1]='Frame samples: '..tostring(timing.count)
+  else
+   out[#out+1]='No valid render timing samples / unavailable'
+  end
+  out[#out+1]='Client render callbacks are not server throughput or display refresh rate.'
+  out[#out+1]='Map loading duration cannot be inferred from boundary counts.'
+  out[#out+1]=''
   local buckets={}
   for rate,count in pairs(b.targetSamples) do buckets[#buckets+1]={rate,count} end
   table.sort(buckets,function(a,b)return a[1]<b[1]end)
@@ -5062,6 +5130,7 @@ task.defer(function()
   capture(now,false)
   b.finalActiveSeconds=farmSeconds(now)
   b.active=false;b.finished=true;b.endAt=now
+  stopFrameMonitor()
   b.endedReason=reason or 'สรุปด้วยตนเอง'
   b.report=reportText(now,b.endedReason)
   b.notice=''
@@ -5081,6 +5150,7 @@ task.defer(function()
   local ok,dateString=pcall(os.date,'%Y-%m-%d %H:%M:%S')
   b.startDate=ok and tostring(dateString) or 'ไม่สามารถอ่านวันเวลาท้องถิ่น'
   b.active=true;b.finished=false;b.notice='';b.report=''
+  startFrameMonitor()
   b.gain=0;b.cubes=0;b.clicks=0;b.resetEvents=0;b.mapEvents=0
   b.rateIntegral=0;b.rateSeconds=0;b.tickCount=0;b.statRebases=0
   b.targetSamples={};b.startTurbo=not not core.turboEnabled
