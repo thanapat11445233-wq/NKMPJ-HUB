@@ -2722,7 +2722,7 @@ foot.Visible=false
 local qw,qh=184,120
 local qScaleFactor=math.clamp(math.min((v.X-12)/qw,(v.Y-12)/qh),.78,1)
 local qFootW,qFootH=qw*qScaleFactor,qh*qScaleFactor
-local quick=frame(gui,math.max(3,v.X-qFootW-16),math.max(3,math.min(y+56,v.Y-qFootH-12)),qw,qh,Color3.fromRGB(255,255,255),12)
+local quick=frame(gui,math.max(3,v.X-qFootW-16),math.max(3,math.min(12,v.Y-qFootH-3)),qw,qh,Color3.fromRGB(255,255,255),12)
 quick:FindFirstChildOfClass('UICorner').CornerRadius=UDim.new(0,12)
 local quickScale=make('UIScale',quick,{Scale=qScaleFactor})
 state.quickFx={};state.quickFx.neonStroke=edge(quick,Color3.fromRGB(166,138,88),.12,1)
@@ -3891,7 +3891,7 @@ closeButton.Activated:Connect(destroy)
 -- True exit uses the existing full destructor.
 state.quickFx.exit.Activated:Connect(destroy)
 entry.Text=core.manualCap and fmt(core.manualCap) or ''
-selectPage(1);theme();applyPersonalization();fxSelect();refresh();setMode('full')
+selectPage(1);theme();applyPersonalization();fxSelect();refresh();setMode('quick',true)
 -- V7.9.11 HYBRID: event-driven size, everything else mouse-wake only.
 -- No extra GUI polls. A burst of pointer events queues ONE full snapshot
 -- after 200ms of quiet: HUD, chart and command deck all refresh together.
@@ -5240,6 +5240,11 @@ end)
 task.defer(function()
  if not state.alive or not core.alive then return end
  state.ux.safe('restore-prefs',state.ux.restore)
+ -- UI-only startup: always dock Quick HUD to the top-right after restoring preferences.
+ local bootView=viewport()
+ local bootX,bootY=clampPos(bootView.X-qFootW-16,12,qFootW,qFootH)
+ quick.Position=UDim2.fromOffset(bootX,bootY)
+ setMode('quick',true)
  state.ux.safe('self-test',state.ux.selfTest)
  state.requestFullSnapshot()
 end)
